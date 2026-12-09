@@ -5,7 +5,7 @@ import { FlatCompatRuleTester as RuleTester, espreeParser } from './test-utils';
 const ruleTester = new RuleTester({
   parser: espreeParser,
   parserOptions: {
-    ecmaVersion: 2017,
+    ecmaVersion: 2020,
   },
 });
 
@@ -14,7 +14,7 @@ const messageId = 'preferToBeArray' as const;
 
 const expectInAndOutValues = [
   ['[] instanceof Array', '[]'],
-  ['Array.isArray([])', '([])'],
+  ['Array.isArray([])', '[]'],
 ];
 
 const createTestsForEqualityMatchers = (): Array<
@@ -61,6 +61,9 @@ ruleTester.run('prefer-to-be-array', rule, {
     'expect([]).not.toBeArray()',
     'expect([] instanceof Object).not.toBeArray()',
     'expect([]).not.toBeInstanceOf(Object)',
+    'expect(Array.isArray()).toBe(true)',
+    'expect(Array.isArray([], 1)).toBe(true)',
+    'expect(Array.isArray(...values)).toBe(true)',
   ],
   invalid: [
     ...createTestsForEqualityMatchers(),
@@ -91,12 +94,12 @@ ruleTester.run('prefer-to-be-array', rule, {
 
     {
       code: 'expect(Array["isArray"]([])).toBe(true);',
-      output: 'expect(([])).toBeArray();',
+      output: 'expect([]).toBeArray();',
       errors: [{ messageId, column: 30, line: 1 }],
     },
     {
       code: 'expect(Array[`isArray`]([])).toBe(true);',
-      output: 'expect(([])).toBeArray();',
+      output: 'expect([]).toBeArray();',
       errors: [{ messageId, column: 30, line: 1 }],
     },
     {
@@ -118,6 +121,26 @@ ruleTester.run('prefer-to-be-array', rule, {
       code: 'expect(queryApi()).rejects.not.toBeInstanceOf(Array);',
       output: 'expect(queryApi()).rejects.not.toBeArray();',
       errors: [{ messageId, column: 32, line: 1 }],
+    },
+    {
+      code: 'expect((a ?? b) instanceof Array).toBe(true);',
+      output: 'expect(a ?? b).toBeArray();',
+      errors: [{ messageId, column: 35, line: 1 }],
+    },
+    {
+      code: 'expect(\n  Array.isArray(\n    value,\n  ),\n).toBe(true);',
+      output: 'expect(\n  value,\n).toBeArray();',
+      errors: [{ messageId, column: 3, line: 5 }],
+    },
+    {
+      code: 'expect(value).toBeInstanceOf(\n  Array,\n);',
+      output: 'expect(value).toBeArray();',
+      errors: [{ messageId, column: 15, line: 1 }],
+    },
+    {
+      code: 'expect(value).toBeInstanceOf( Array, );',
+      output: 'expect(value).toBeArray();',
+      errors: [{ messageId, column: 15, line: 1 }],
     },
   ],
 });
