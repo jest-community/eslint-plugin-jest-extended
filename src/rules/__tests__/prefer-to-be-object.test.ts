@@ -1,8 +1,13 @@
 import type { TSESLint } from '@typescript-eslint/utils';
 import rule, { type MessageIds, type Options } from '../prefer-to-be-object';
-import { FlatCompatRuleTester as RuleTester } from './test-utils';
+import { FlatCompatRuleTester as RuleTester, espreeParser } from './test-utils';
 
-const ruleTester = new RuleTester();
+const ruleTester = new RuleTester({
+  parser: espreeParser,
+  parserOptions: {
+    ecmaVersion: 2020,
+  },
+});
 
 // makes ts happy about the dynamic test generation
 const messageId = 'preferToBeObject' as const;
@@ -95,6 +100,21 @@ ruleTester.run('prefer-to-be-object', rule, {
       code: 'expect(queryApi()).resolves.not.toBeInstanceOf(Object);',
       output: 'expect(queryApi()).resolves.not.toBeObject();',
       errors: [{ messageId, column: 33, line: 1 }],
+    },
+    {
+      code: 'expect((a ?? b) instanceof Object).toBe(true);',
+      output: 'expect(a ?? b).toBeObject();',
+      errors: [{ messageId, column: 36, line: 1 }],
+    },
+    {
+      code: 'expect(value).toBeInstanceOf(\n  Object,\n);',
+      output: 'expect(value).toBeObject();',
+      errors: [{ messageId, column: 15, line: 1 }],
+    },
+    {
+      code: 'expect(value).toBeInstanceOf( Object, );',
+      output: 'expect(value).toBeObject();',
+      errors: [{ messageId, column: 15, line: 1 }],
     },
   ],
 });

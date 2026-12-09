@@ -28,6 +28,8 @@ export default createRule<Options, MessageIds>({
   },
   defaultOptions: [],
   create(context) {
+    const sourceCode = context.sourceCode ?? context.getSourceCode();
+
     return {
       CallExpression(node) {
         const jestFnCall = parseJestFnCall(node, context);
@@ -42,10 +44,7 @@ export default createRule<Options, MessageIds>({
             messageId: 'preferToBeObject',
             fix: fixer => [
               fixer.replaceTextRange(
-                [
-                  jestFnCall.matcher.range[0],
-                  jestFnCall.matcher.range[1] + '(Object)'.length,
-                ],
+                [jestFnCall.matcher.range[0], node.range[1]],
                 'toBeObject()',
               ),
             ],
@@ -76,7 +75,7 @@ export default createRule<Options, MessageIds>({
           fix(fixer) {
             const fixes = [
               fixer.replaceText(jestFnCall.matcher, 'toBeObject'),
-              fixer.removeRange([expectArg.left.range[1], expectArg.range[1]]),
+              fixer.replaceText(expectArg, sourceCode.getText(expectArg.left)),
             ];
 
             let invertCondition =
