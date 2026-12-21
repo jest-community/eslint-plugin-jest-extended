@@ -12,11 +12,16 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: wagoid/commitlint-github-action@v6
+      - uses: actions/setup-node@v5
         with:
-          configFile: './package.json'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          node-version: lts/*
+          cache: npm
+      - name: Install
+        run: npm ci --ignore-scripts
+      - name: Lint commit messages
+        run: >-
+          npx commitlint --from ${{ github.event.pull_request.base.sha }} --to
+          ${{ github.event.pull_request.head.sha }} --verbose
   danger:
     # temporarily disable the danger step
     if: false
