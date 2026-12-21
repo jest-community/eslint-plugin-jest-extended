@@ -10,6 +10,9 @@ module.exports = {
   plugins: ['replace-ts-export-assignment'],
   presets: [
     '@babel/preset-typescript',
-    ['@babel/preset-env', { targets: { node: supportedNodeVersion } }],
+    [
+      '@babel/preset-env',
+      { modules: 'commonjs', targets: { node: supportedNodeVersion } },
+    ],
   ],
 };
