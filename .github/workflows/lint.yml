@@ -8,11 +8,11 @@ jobs:
   commitlint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: npm
@@ -31,10 +31,10 @@ jobs:
       pull-requests: write # to create comment
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Danger
-        uses: danger/danger-js@13.0.4
+        uses: danger/danger-js@14.2.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
