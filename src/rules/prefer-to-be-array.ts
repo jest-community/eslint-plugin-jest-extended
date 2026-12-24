@@ -15,6 +15,8 @@ const isArrayIsArrayCall = (
 ): node is TSESTree.CallExpression =>
   node.type === AST_NODE_TYPES.CallExpression &&
   node.callee.type === AST_NODE_TYPES.MemberExpression &&
+  node.arguments.length === 1 &&
+  node.arguments[0].type !== AST_NODE_TYPES.SpreadElement &&
   isSupportedAccessor(node.callee.object, 'Array') &&
   isSupportedAccessor(node.callee.property, 'isArray');
 
@@ -37,6 +39,8 @@ export default createRule<Options, MessageIds>({
   },
   defaultOptions: [],
   create(context) {
+    const sourceCode = context.sourceCode ?? context.getSourceCode();
+
     return {
       CallExpression(node) {
         const jestFnCall = parseJestFnCall(node, context);
@@ -51,10 +55,7 @@ export default createRule<Options, MessageIds>({
             messageId: 'preferToBeArray',
             fix: fixer => [
               fixer.replaceTextRange(
-                [
-                  jestFnCall.matcher.range[0],
-                  jestFnCall.matcher.range[1] + '(Array)'.length,
-                ],
+                [jestFnCall.matcher.range[0], node.range[1]],
                 'toBeArray()',
               ),
             ],
@@ -88,12 +89,14 @@ export default createRule<Options, MessageIds>({
           fix(fixer) {
             const fixes = [
               fixer.replaceText(jestFnCall.matcher, 'toBeArray'),
-              expectArg.type === AST_NODE_TYPES.CallExpression
-                ? fixer.remove(expectArg.callee)
-                : fixer.removeRange([
-                    expectArg.left.range[1],
-                    expectArg.range[1],
-                  ]),
+              fixer.replaceText(
+                expectArg,
+                sourceCode.getText(
+                  expectArg.type === AST_NODE_TYPES.CallExpression
+                    ? expectArg.arguments[0]
+                    : expectArg.left,
+                ),
+              ),
             ];
 
             let invertCondition =
